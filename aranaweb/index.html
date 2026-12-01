@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Robot Araña ESP32 — Experiencia Biónica 3D & Visión Artificial</title>
+  <meta name="description" content="Página interactiva y técnica del Robot Araña controlado por ESP32 con Inteligencia Artificial YOLO26n y prevención activa de colisión.">
+
+  <!-- Fuentes de Google: Syne (Display), Space Mono (Técnica) e Inter (Lectura) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+
+  <!-- Hojas de Estilos -->
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- Importmap para Three.js y Addons (versión fija y estable por CDN) -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body data-fondo="estudio">
+
+  <!-- Mini selector de presets de fondo (solo visible con ?dev=1 en la URL) -->
+  <div class="dev-fondo-switcher" id="dev-fondo-switcher" role="group" aria-label="Selector de fondo de desarrollo">
+    <span>FONDO:</span>
+    <button type="button" class="ctrl-btn active" data-fondo-btn="estudio" onclick="setBackgroundPreset('estudio')">Estudio</button>
+    <button type="button" class="ctrl-btn" data-fondo-btn="blueprint" onclick="setBackgroundPreset('blueprint')">Blueprint</button>
+    <button type="button" class="ctrl-btn" data-fondo-btn="vacio" onclick="setBackgroundPreset('vacio')">Vacío</button>
+  </div>
+
+  <!-- Líneas sutiles de cuadrícula técnica en fondo -->
+  <div class="tech-grid-lines" aria-hidden="true">
+    <div class="col-line"></div>
+    <div class="col-line"></div>
+    <div class="col-line"></div>
+    <div class="col-line"></div>
+  </div>
+
+  <!-- Barra de navegación fija y minimalista -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#hero" class="brand">
+        <div class="brand-icon">SP</div>
+        <div>
+          <span class="brand-text">ARAÑA ESP32</span>
+          <span class="brand-sub">UNAB // TECNOLOGÍAS DISRUPTIVAS</span>
+        </div>
+      </a>
+      <nav aria-label="Navegación principal">
+        <ul class="nav-links">
+          <li><a href="#manifesto" class="nav-link"><span class="nav-num">01</span> Manifiesto</a></li>
+          <li><a href="#how-it-works" class="nav-link"><span class="nav-num">02</span> Pipeline</a></li>
+          <li><a href="#hardware" class="nav-link"><span class="nav-num">03</span> Hardware</a></li>
+          <li><a href="#ai" class="nav-link"><span class="nav-num">04</span> Visión YOLO</a></li>
+          <li><a href="#bumper" class="nav-link"><span class="nav-num">05</span> Virtual Bumper</a></li>
+          <li><a href="#code" class="nav-link"><span class="nav-num">06</span> Código</a></li>
+          <li><a href="#making" class="nav-link"><span class="nav-num">07</span> Bitácora</a></li>
+          <li><a href="#credits" class="nav-link"><span class="nav-num">08</span> Créditos</a></li>
+        </ul>
+      </nav>
+      <a href="https://github.com/yhwz-1/ara-a-esp32.git" target="_blank" rel="noopener noreferrer" class="nav-repo-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
+        <span>GitHub Repo</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Preloader de Modelo 3D con porcentaje real -->
+  <div class="preloader-3d" id="preloader-3d" role="progressbar" aria-label="Cargando modelo 3D">
+    <div class="loader-content">
+      <div class="loader-spider-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M12 9V4M12 20v-5M9 12H4M20 12h-5M6 6l4 4M14 14l4 4M6 18l4-4M14 10l4-4"></path>
+        </svg>
+      </div>
+      <h2 class="loader-title">CARGANDO MODELO 3D</h2>
+      <p class="loader-sub">Sintetizando geometría AranaMontada.stl (31.356 polígonos)</p>
+      <div class="loader-progress-bar-wrap">
+        <div class="loader-progress-bar" id="loader-progress-bar"></div>
+      </div>
+      <div class="loader-percentage" id="loader-percentage">0%</div>
+    </div>
+  </div>
+
+  <!-- Contenedor Sticky para el Canvas 3D de Three.js -->
+  <div class="canvas-sticky-wrapper" aria-hidden="true">
+    <canvas id="canvas-3d" tabindex="0" aria-label="Visualizador interactivo 3D del Robot Araña"></canvas>
+    <div class="webgl-fallback" id="webgl-fallback">
+      <h3>Aceleración WebGL no disponible</h3>
+      <p>Tu navegador o dispositivo no soporta WebGL para la renderización 3D interactiva.</p>
+    </div>
+  </div>
+
+  <!-- Aviso elegante si falla la carga de alguno de los dos STL -->
+  <div class="model-toast" id="model-toast" role="status" aria-live="polite">
+    <span id="model-toast-text"></span>
+    <button type="button" class="model-toast-close" onclick="hideModelToast()" aria-label="Cerrar aviso">✕</button>
+  </div>
+
+  <!-- Indicador discreto de carga en segundo plano para AranaDesmontada.stl -->
+  <div class="deferred-loader-pill" id="deferred-loader-pill" aria-live="polite">
+    <span class="mini-spinner" aria-hidden="true"></span>
+    <span id="deferred-loader-text">Cargando piezas...</span>
+  </div>
+
+  <!-- Tooltip flotante para hover o foco de piezas individuales -->
+  <div class="piece-hover-tooltip" id="piece-hover-tooltip" role="tooltip"></div>
+
+  <!-- Barra accesible por teclado para recorrer las 24 piezas en vista Desmontada -->
+  <div class="piece-keyboard-bar" id="piece-keyboard-bar" aria-label="Navegación por piezas individuales">
+    <span id="piece-kbd-counter">Piezas: 24</span>
+    <button type="button" class="ctrl-btn" onclick="stepPieceFocus(-1)" aria-label="Pieza anterior">◄ Ant</button>
+    <button type="button" class="ctrl-btn" onclick="stepPieceFocus(1)" aria-label="Pieza siguiente">Sig ►</button>
+    <button type="button" class="ctrl-btn" onclick="focusSelectedPieceByKeyboard()" aria-label="Acercar cámara a la pieza enfocada">Inspeccionar</button>
+  </div>
+
+  <!-- Ficha breve de pieza seleccionada (clic o Enter) -->
+  <aside class="piece-detail-card" id="piece-detail-card" aria-live="polite" aria-label="Ficha de pieza seleccionada">
+    <div class="piece-detail-header">
+      <span class="piece-detail-kicker" id="piece-detail-kicker">PIEZA 01 / 24</span>
+      <button type="button" class="model-toast-close" onclick="clearPieceSelection()" aria-label="Cerrar ficha de pieza">✕</button>
+    </div>
+    <h3 class="piece-detail-title" id="piece-detail-title">Pieza 01</h3>
+    <div class="piece-detail-meta" id="piece-detail-meta"></div>
+    <div class="piece-detail-actions">
+      <button type="button" class="ctrl-btn" onclick="stepPieceSelection(-1)">◄ Anterior</button>
+      <button type="button" class="ctrl-btn" onclick="stepPieceSelection(1)">Siguiente ►</button>
+      <button type="button" class="ctrl-btn active" onclick="clearPieceSelection()">Vista completa</button>
+    </div>
+  </aside>
+
+  <!-- Barra de herramientas flotante para el modelo 3D -->
+  <aside class="model-controls-toolbar" aria-label="Herramientas del modelo 3D">
+    <div class="ctrl-group" role="group" aria-label="Estado de ensamblaje del modelo 3D">
+      <button type="button" class="ctrl-btn active" id="btn-model-montada" data-assembly="montada" aria-pressed="true" onclick="setAssemblyMode('montada', true)" title="Ver araña completamente ensamblada">
+        <span>Montada</span>
+      </button>
+      <button type="button" class="ctrl-btn" id="btn-model-desmontada" data-assembly="desmontada" aria-pressed="false" onclick="setAssemblyMode('desmontada', true)" title="Ver las 24 piezas sueltas en vista knolling">
+        <span>Desmontada</span>
+      </button>
+    </div>
+    <div class="ctrl-divider"></div>
+    <button type="button" class="ctrl-btn active" data-mode="solid" onclick="setRenderMode('solid')" title="Modo render sólido con iluminación de estudio">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/></svg>
+      <span>Sólido</span>
+    </button>
+    <button type="button" class="ctrl-btn" data-mode="wireframe" onclick="setRenderMode('wireframe')" title="Modo malla de alambre poligonal">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 22 22 22 12 2"/></svg>
+      <span>Wireframe</span>
+    </button>
+    <button type="button" class="ctrl-btn" data-mode="blueprint" onclick="setRenderMode('blueprint')" title="Modo plano técnico azul de ingeniería">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+      <span>Blueprint</span>
+    </button>
+    <div class="ctrl-divider"></div>
+    <button type="button" class="ctrl-btn active" id="btn-rotate-toggle" onclick="toggleAutoRotate()" title="Pausar o reanudar rotación automática">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+      <span>Pausar</span>
+    </button>
+    <button type="button" class="ctrl-btn" onclick="resetCameraView()" title="Restablecer posición de cámara">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      <span>Reset</span>
+    </button>
+  </aside>
+
+  <!-- =========================================================================
+       SECCIONES DE CONTENIDO Y SCROLLYTELLING
+       ========================================================================= -->
+  <main class="experience-container">
+
+    <!-- 1. HERO SECTION -->
+    <section id="hero" class="hero-section" data-section="hero">
+      <div class="container">
+        <div class="hero-meta">
+          <div class="hero-status-pill">
+            <span class="dot"></span>
+            <span>VIRTUAL BUMPER // ONLINE</span>
+          </div>
+          <span class="hero-coords">LAT: -33.4372° / LON: -70.6506° (UNAB CL)</span>
+        </div>
+        <h1 class="hero-title">ROBOT ARAÑA ESP32</h1>
+        <p class="hero-subtitle">
+          Plataforma bioinspirada de locomoción multieje impulsada por microcontrolador ESP32, visión distribuida con YOLO26n y arbitraje cinemático inquebrantable de prevención de colisiones.
+        </p>
+        <div class="hero-footer-bar">
+          <div class="hero-specs-summary">
+            <div class="spec-item">
+              <span class="label">Procesador</span>
+              <span class="value">ESP32 Dual-Core</span>
+            </div>
+            <div class="spec-item">
+              <span class="label">Modelo IA</span>
+              <span class="value">YOLO26n + OpenCV</span>
+            </div>
+            <div class="spec-item">
+              <span class="label">Telemetría</span>
+              <span class="value">WiFi JSON 5 Hz</span>
+            </div>
+            <div class="spec-item">
+              <span class="label">Seguridad</span>
+              <span class="value">Veto de Avance Activo</span>
+            </div>
+          </div>
+          <div class="scroll-indicator">
+            <span>Scroll para explorar</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 13l5 5 5-5M7 6l5 5 5-5"/></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. QUÉ ES (MANIFIESTO) -->
+    <section id="manifesto" class="manifesto-section" data-section="manifesto">
+      <div class="container">
+        <div class="section-tag">01 / Manifiesto</div>
+        <blockquote class="manifesto-quote">
+          "Una intersección entre cinemática adaptativa y visión artificial. Donde el aprendizaje profundo identifica el entorno y el <span class="highlight">árbitro de firmware</span> preserva la integridad física del robot frente al error humano."
+        </blockquote>
+        <div class="manifesto-details-grid">
+          <article class="manifesto-card">
+            <div class="manifesto-card-num">01.1</div>
+            <h3>Arquitectura Distribuida</h3>
+            <p>
+              Separación rigurosa de responsabilidades: la inferencia visual pesada corre en un computador o Raspberry Pi anfitrión, mientras el ESP32 ejecuta cinemática de marcha en tiempo real sin saturación de memoria.
+            </p>
+          </article>
+          <article class="manifesto-card">
+            <div class="manifesto-card-num">01.2</div>
+            <h3>Más Allá de COCO</h3>
+            <p>
+              El mundo no se limita a 80 clases entrenadas. Para objetos desconocidos, OpenCV aísla contornos y calcula aproximaciones poligonales clasificándolos como cajas, cilindros o rampas.
+            </p>
+          </article>
+          <article class="manifesto-card">
+            <div class="manifesto-card-num">01.3</div>
+            <h3>Filosofía Zero-Damage</h3>
+            <p>
+              Seguridad reactiva prioritaria en firmware: si la IA detecta que el pasillo de avance está comprometido, cualquier orden humana de avanzar hacia el choque es anulada de inmediato.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. CÓMO FUNCIONA (PIPELINE) -->
+    <section id="how-it-works" class="how-it-works-section" data-section="how-it-works">
+      <div class="container">
+        <div class="section-tag">02 / Pipeline Biónico</div>
+        <h2 class="section-title">El ciclo de percepción y movimiento</h2>
+        <p class="section-subtitle">
+          Cuatro etapas encadenadas que transforman la captura de fotogramas en decisiones mecánicas de marcha segura.
+        </p>
+
+        <div class="pipeline-wrapper">
+          <div class="step-card">
+            <div class="step-number">Etapa 01 // Sensar</div>
+            <h3 class="step-title">Captura Inalámbrica de Baja Latencia</h3>
+            <p class="step-desc">
+              Cámara IP integrada sin aplicaciones nativas. El navegador de un smartphone o webcam emite fotogramas JPEG mediante WebSockets sobre HTTPS seguro (:8443) hacia el host de procesamiento.
+            </p>
+            <span class="step-meta-tag">camara.py & server.py // WebSockets 720p</span>
+          </div>
+
+          <div class="step-card">
+            <div class="step-number">Etapa 02 // Procesar</div>
+            <h3 class="step-title">Detección Híbrida (YOLO + OpenCV)</h3>
+            <p class="step-desc">
+              YOLO26n extrae clases conocidas (personas, sillas, botellas) con confianzas y cajas delimitadoras. En paralelo, OpenCV detecta objetos no clasificados y calcula su forma geométrica con cv2.approxPolyDP.
+            </p>
+            <span class="step-meta-tag">yolo26n.pt // Inferencia 320x320 NCNN</span>
+          </div>
+
+          <div class="step-card">
+            <div class="step-number">Etapa 03 // Decidir</div>
+            <h3 class="step-title">Virtual Bumper & Pasillo Crítico</h3>
+            <p class="step-desc">
+              Se proyecta un trapezoide de trayectoria frontal sobre el suelo. Si cualquier masa u obstáculo penetra el pasillo, se activa el flag de bloqueo de colisión y se empaqueta la telemetría en JSON.
+            </p>
+            <span class="step-meta-tag">Telemetría JSON // HTTP POST /seguridad</span>
+          </div>
+
+          <div class="step-card">
+            <div class="step-number">Etapa 04 // Mover</div>
+            <h3 class="step-title">Árbitro de Seguridad y Marcha</h3>
+            <p class="step-desc">
+              El firmware del ESP32 evalúa la orden humana frente al estado de la IA. Si hay veto, anula el paso adelante y enciende el LED de alerta, pero permite maniobras evasivas de giro o retroceso.
+            </p>
+            <span class="step-meta-tag">control.h & caminar.h // ESP32 Actuador</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. ANATOMÍA Y HARDWARE (FICHA TÉCNICA) -->
+    <section id="hardware" class="hardware-section" data-section="hardware">
+      <div class="container">
+        <div class="section-tag">03 / Especificaciones de Ingeniería</div>
+        <h2 class="section-title">Anatomía & Ficha Técnica</h2>
+        <p class="section-subtitle">
+          Datos técnicos extraídos del código fuente del proyecto. Sin datos inventados; los parámetros no especificados en los archivos se señalan como pendientes de verificación en taller.
+        </p>
+
+        <div class="spec-sheet-container">
+          <div class="spec-sheet-header">
+            <div class="spec-sheet-title">Ficha Técnica Oficial // ESP32 Hexapod / Quad</div>
+            <span class="badge-pending">VERSIÓN REPO v1.0</span>
+          </div>
+          <table class="spec-table">
+            <tbody>
+              <tr>
+                <th>Unidad de Control (MCU)</th>
+                <td>ESP32 DevKit dual-core Xtensa® 32-bit LX6 @ 240 MHz con WiFi 802.11 b/g/n y Bluetooth v4.2</td>
+              </tr>
+              <tr>
+                <th>Servidor Web Integrado</th>
+                <td>WebServer en puerto 80 con rutas: <code>/control</code>, <code>/seguridad</code>, <code>/telemetria</code>, <code>/status</code></td>
+              </tr>
+              <tr>
+                <th>Velocidad de Enlace Serial</th>
+                <td>115200 baudios (Monitor Serie interactivo con teclas w, a, s, d, x, b)</td>
+              </tr>
+              <tr>
+                <th>Indicador Alarma Colisión</th>
+                <td>LED de estado en GPIO 2 (<code>PIN_LED_ALERTA</code>) activo bajo veto de colisión</td>
+              </tr>
+              <tr>
+                <th>Actuadores Cinemáticos</th>
+                <td>Servomotores para articulaciones de marcha <span class="badge-pending">[POR COMPLETAR: Número exacto y pines GPIO]</span></td>
+              </tr>
+              <tr>
+                <th>Alimentación Eléctrica</th>
+                <td>Batería recargable / Fuente continua <span class="badge-pending">[POR COMPLETAR: Voltaje y Capacidad mAh]</span></td>
+              </tr>
+              <tr>
+                <th>Sensor de Visión</th>
+                <td>Cámara IP inalámbrica (Webcam USB, ESP32-CAM o navegador móvil vía getUserMedia)</td>
+              </tr>
+              <tr>
+                <th>Modelos 3D (STL)</th>
+                <td>
+                  <code>AranaMontada.stl</code> (1.50 MB, 31.356 triángulos, ensamblada) ·
+                  <code>AranaDesmontada.stl</code> (1.48 MB, 30.976 triángulos, plancha Z-up)
+                </td>
+              </tr>
+              <tr>
+                <th>Conteo Real de Piezas</th>
+                <td>
+                  <strong>24 piezas estructurales independientes</strong> en <code>AranaDesmontada.stl</code>
+                  (33 componentes conectados en <code>AranaMontada.stl</code> incluyendo bloques internos)
+                </td>
+              </tr>
+              <tr>
+                <th>Dimensiones (Montada / Suelta)</th>
+                <td>
+                  Montada: 270.0 × 115.0 × 103.75 mm | Desmontada: 341.5 × 315.5 × 17.0 mm
+                </td>
+              </tr>
+              <tr>
+                <th>Framework de Visión</th>
+                <td>Python 3.12/3.13 con Ultralytics YOLO26n, OpenCV 4.x y Tesseract OCR 5.x</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- Explicación real del ensamblaje basada en los archivos del proyecto -->
+          <div class="assembly-guide-box">
+            <h3 class="assembly-guide-title">Arquitectura de Ensamblaje (Según Firmware y Documentación)</h3>
+            <ul class="assembly-guide-list">
+              <li>
+                <strong>01 // Chasis Central y Electrónica</strong>
+                El cuerpo central integra las placas superior e inferior que alojan el ESP32 DevKit (<code>main.ino</code>, <code>control.h</code>) y el LED de alarma en GPIO 2.
+                <span class="badge-pending">[POR COMPLETAR: fijación y tornillería]</span>
+              </li>
+              <li>
+                <strong>02 // Extremidades y Servomotores</strong>
+                Las patas articuladas reciben los servomotores controlados por las rutinas de marcha (<code>caminar.h</code>) y estabilización (<code>estabilizador.h</code>).
+                <span class="badge-pending">[POR COMPLETAR: secuencia exacta Pieza 01–24 y pines]</span>
+              </li>
+              <li>
+                <strong>03 // Calibración y Sensor Frontal</strong>
+                Al energizar, <code>posturaNeutral()</code> eleva el chasis desde reposo a altura de marcha mientras la cámara IP apunta hacia el pasillo frontal.
+                <span class="badge-pending">[POR COMPLETAR: soporte físico de cámara]</span>
+              </li>
+            </ul>
+
+            <div class="stl-downloads-bar">
+              <span class="stl-downloads-label">Archivos CAD binarios originales sin modificar:</span>
+              <div class="stl-downloads-actions">
+                <a href="assets/AranaMontada.stl" download="AranaMontada.stl" class="stl-download-btn">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  <span>Descargar STL montada (1.5 MB)</span>
+                </a>
+                <a href="assets/AranaDesmontada.stl" download="AranaDesmontada.stl" class="stl-download-btn">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  <span>Descargar STL desmontada (1.48 MB)</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. INTELIGENCIA ARTIFICIAL & VISIÓN -->
+    <section id="ai" class="ai-section" data-section="ai">
+      <div class="container">
+        <div class="section-tag">04 / Inteligencia Artificial</div>
+        <h2 class="section-title">Visión YOLO y Extracción Geométrica</h2>
+        <p class="section-subtitle">
+          El pipeline de visión no solo identifica objetos preentrenados; analiza la geometría de masas no reconocidas para caracterizarlas en el entorno de navegación.
+        </p>
+
+        <div class="ai-interactive-layout">
+          <!-- Canvas de simulación de cámara -->
+          <div class="vision-display-box">
+            <div class="vision-overlay-ui">
+              <div class="vision-status-indicator">
+                <span style="color:#10b981;">●</span>
+                <span>YOLO26n INFERENCE (320px)</span>
+              </div>
+              <div>STREAM: 24.5 FPS</div>
+            </div>
+            <canvas id="vision-stream-canvas" aria-label="Visualizador del frame de cámara procesado"></canvas>
+          </div>
+
+          <!-- Panel de telemetría JSON viva -->
+          <div class="vision-telemetry-panel">
+            <div class="telemetry-header">
+              <span>Telemetría JSON hacia ESP32</span>
+              <span style="color:var(--accent-amber);">LIVE SOCKET</span>
+            </div>
+            <pre class="telemetry-code" id="telemetry-json-code">Cargando telemetría...</pre>
+
+            <div class="shape-legend-list">
+              <div class="shape-legend-item">
+                <span class="shape-color-dot" style="background:#10b981;"></span>
+                <span>Objetos Conocidos (YOLO: person, chair, bottle...)</span>
+              </div>
+              <div class="shape-legend-item">
+                <span class="shape-color-dot" style="background:#06b6d4;"></span>
+                <span>Objetos Desconocidos (OpenCV: aproximación de forma)</span>
+              </div>
+              <div class="shape-legend-item">
+                <span class="shape-color-dot" style="background:#ef4444;"></span>
+                <span>Amenaza de Colisión en Pasillo Frontal</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. VIRTUAL BUMPER & DETECCIÓN DE CAMINO -->
+    <section id="bumper" class="bumper-section" data-section="bumper">
+      <div class="container">
+        <div class="section-tag">05 / Seguridad Activa</div>
+        <h2 class="section-title">El Virtual Bumper & Árbitro Antichoque</h2>
+        <p class="section-subtitle">
+          Interactúa con el simulador del árbitro: coloca un obstáculo en el pasillo frontal y prueba presionar "ADELANTE" para verificar cómo el firmware anula la orden humana.
+        </p>
+
+        <div class="bumper-interactive-container">
+          <!-- Visor de simulación del pasillo -->
+          <div class="bumper-simulation-view">
+            <div class="critical-zone-visual" id="critical-zone-box">
+              <span>ZONA CRÍTICA DE AVANCE</span>
+            </div>
+            <div class="sim-obstacle" id="sim-obstacle-el">OBSTÁCULO</div>
+          </div>
+
+          <!-- Controles interactivos del operador humano -->
+          <div class="bumper-controls-area">
+            <div>
+              <div class="bumper-state-box">
+                <div class="bumper-state-header">Estado del Árbitro de Seguridad</div>
+                <div class="bumper-state-title" id="bumper-state-title">
+                  <span style="color:#10b981;">● CAMINO DESPEJADO</span>
+                </div>
+              </div>
+
+              <p style="font-size:0.85rem; color:var(--text-secondary); margin-bottom:1.5rem;">
+                Prueba enviar órdenes de marcha simuladas desde la interfaz de control:
+              </p>
+
+              <div class="bumper-actions-grid">
+                <button class="bumper-cmd-btn btn-forward" onclick="enviarComandoRobot('ADELANTE')" title="Enviar comando de avanzar">
+                  <span>▲</span>
+                  <span>ADELANTE</span>
+                </button>
+                <button class="bumper-cmd-btn" onclick="enviarComandoRobot('GIRAR_IZQ')" title="Giro evasivo a la izquierda">
+                  <span>◄</span>
+                  <span>GIRAR IZQ</span>
+                </button>
+                <button class="bumper-cmd-btn" onclick="enviarComandoRobot('STOP')" title="Detener robot">
+                  <span>■</span>
+                  <span>STOP</span>
+                </button>
+                <button class="bumper-cmd-btn" onclick="enviarComandoRobot('GIRAR_DER')" title="Giro evasivo a la derecha">
+                  <span>►</span>
+                  <span>GIRAR DER</span>
+                </button>
+                <button class="bumper-cmd-btn" style="grid-column: 2;" onclick="enviarComandoRobot('ATRAS')" title="Retroceso evasivo">
+                  <span>▼</span>
+                  <span>ATRAS</span>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <button class="nav-repo-btn" style="width:100%; justify-content:center; margin-top:1.5rem;" onclick="toggleObstacleSimulation()">
+                <span>Alternar Presencia de Obstáculo</span>
+              </button>
+              <div class="bumper-log-output" id="bumper-log-msg">
+                [SISTEMA LISTO] Esperando órdenes del operador humano...
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. CÓDIGO Y PROMPTS (TERMINAL) -->
+    <section id="code" class="code-section" data-section="code">
+      <div class="container">
+        <div class="section-tag">06 / Código Real & Prompts</div>
+        <h2 class="section-title">Firmware & Directrices de Desarrollo</h2>
+        <p class="section-subtitle">
+          Fragmentos directos y sin alteraciones de los archivos del repositorio: lógica de control en C++, visión en Python y los prompts maestros utilizados en la arquitectura.
+        </p>
+
+        <div class="code-tabs-nav" role="tablist">
+          <button class="code-tab-btn active" onclick="switchCodeTab('control.h', this)">control.h (ESP32)</button>
+          <button class="code-tab-btn" onclick="switchCodeTab('CodigoArana.md', this)">CodigoAraña.md</button>
+          <button class="code-tab-btn" onclick="switchCodeTab('vision.py', this)">vision_arana_obstaculos.py</button>
+          <button class="code-tab-btn" onclick="switchCodeTab('prompts.md', this)">Prompts del Proyecto</button>
+        </div>
+
+        <div class="code-terminal-card">
+          <div class="terminal-header-bar">
+            <div class="terminal-dots">
+              <span class="dot-term red"></span>
+              <span class="dot-term yellow"></span>
+              <span class="dot-term green"></span>
+            </div>
+            <div class="terminal-filename" id="terminal-active-filename">control.h</div>
+            <button class="copy-code-btn" id="copy-code-btn" onclick="copyActiveCode()">Copiar Código</button>
+          </div>
+          <pre class="terminal-code-body"><code id="terminal-code-content">// control.h - Árbitro de Control y Seguridad Activa Antichoque (ESP32)
+#ifndef CONTROL_H
+#define CONTROL_H
+
+#include &lt;Arduino.h&gt;
+#include "caminar.h"
+#include "estabilizador.h"
+
+extern bool bloqueoObstaculoActivo;
+extern String ultimoComandoHumano;
+
+inline void actualizarSeguridadIA(bool hayObstaculo) {
+    bloqueoObstaculoActivo = hayObstaculo;
+    posturaAlertaColision(hayObstaculo); // LED pin 2
+    if (bloqueoObstaculoActivo) {
+        Serial.println("[SEGURIDAD IA] ALERTA: Obstáculo detectado. Veto ACTIVADO.");
+        if (ultimoComandoHumano == "ADELANTE") detenerMarcha();
+    }
+}
+
+inline String procesarComandoHumano(String comando) {
+    comando.toUpperCase();
+    if (comando == "ADELANTE") {
+        if (bloqueoObstaculoActivo) {
+            // INTERCEPCIÓN DE SEGURIDAD (VIRTUAL BUMPER OVERRIDE)
+            detenerMarcha();
+            posturaAlertaColision(true);
+            return "BLOQUEADO_POR_OBSTACULO";
+        } else {
+            darPasoAdelante();
+            return "EJECUTANDO_ADELANTE";
+        }
+    } else if (comando == "ATRAS") {
+        darPasoAtras(); // Siempre habilitado
+        return "EJECUTANDO_ATRAS";
+    } else if (comando == "GIRAR_IZQ") {
+        girarIzquierda(); // Maniobra evasiva
+        return "EJECUTANDO_GIRO_IZQ";
+    }
+    return "COMANDO_INVALIDO";
+}
+#endif</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. MAKING OF & BITÁCORA -->
+    <section id="making" class="making-of-section" data-section="making">
+      <div class="container">
+        <div class="section-tag">07 / Bitácora de Desarrollo</div>
+        <h2 class="section-title">Making Of // Línea de Tiempo</h2>
+        <p class="section-subtitle">
+          Evolución del proyecto en la cátedra de Tecnologías Disruptivas y Procesamiento de Imágenes.
+        </p>
+
+        <div class="timeline-list">
+          <div class="timeline-node">
+            <div class="timeline-date">FASE 1 // MODELADO Y CINEMÁTICA</div>
+            <h3 class="timeline-title">Estructura Mecánica STL y Firmware Base</h3>
+            <p class="timeline-desc">
+              Diseño y exportación de los modelos tridimensionales <code>AranaMontada.stl</code> y <code>AranaDesmontada.stl</code>. Configuración del entorno ESP32 en Arduino IDE con módulos <code>main.ino</code>, <code>caminar.h</code> y <code>estabilizador.h</code>.
+            </p>
+          </div>
+
+          <div class="timeline-node">
+            <div class="timeline-date">FASE 2 // PERCEPCIÓN COMPUTACIONAL</div>
+            <h3 class="timeline-title">Pipeline de Visión YOLO26n y Cámara IP</h3>
+            <p class="timeline-desc">
+              Integración de visión por computadora en Python 3.12 con Ultralytics YOLO26n, servidor WebSockets seguro en puerto 8443 para celulares y módulo <code>camara.py</code>.
+            </p>
+          </div>
+
+          <div class="timeline-node">
+            <div class="timeline-date">FASE 3 // SEGURIDAD ANTICHOQUE</div>
+            <h3 class="timeline-title">Virtual Bumper & Árbitro de Colisión</h3>
+            <p class="timeline-desc">
+              Implementación de <code>control.h</code> y <code>vision_arana_obstaculos.py</code>: veto activo sobre el avance humano e identificación geométrica de objetos no reconocidos.
+            </p>
+          </div>
+        </div>
+
+        <div class="making-of-gallery">
+          <div class="gallery-placeholder-card">
+            <div class="gallery-placeholder-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            </div>
+            <div class="gallery-placeholder-text">
+              <span>ENSAMBLE MECÁNICO</span>
+              <span class="badge-pending" style="margin-top:0.5rem;">REGISTRO FOTOGRÁFICO LOCAL</span>
+            </div>
+          </div>
+          <div class="gallery-placeholder-card">
+            <div class="gallery-placeholder-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+            </div>
+            <div class="gallery-placeholder-text">
+              <span>PRUEBAS DE MARCHA EN LABORATORIO</span>
+              <span class="badge-pending" style="margin-top:0.5rem;">VIDEO DE CAMINATA</span>
+            </div>
+          </div>
+          <div class="gallery-placeholder-card">
+            <div class="gallery-placeholder-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </div>
+            <div class="gallery-placeholder-text">
+              <span>CALIBRACIÓN DE SERVOMOTORES</span>
+              <span class="badge-pending" style="margin-top:0.5rem;">INFORME DE CÁTEDRA</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. CRÉDITOS Y FOOTER -->
+    <section id="credits" class="credits-section" data-section="credits">
+      <div class="container">
+        <div class="credits-grid">
+          <div class="credits-brand-col">
+            <h3>ROBOT ARAÑA ESP32</h3>
+            <p>
+              Proyecto desarrollado en la cátedra de <strong>Tecnologías Disruptivas — Procesamiento de Imágenes</strong>. Facultad de Ingeniería, Universidad Andrés Bello (UNAB), Santiago de Chile.
+            </p>
+          </div>
+
+          <div>
+            <div class="credits-col-title">Equipo de Proyecto</div>
+            <ul class="credits-list">
+              <li>Pascal Holbut (yhwz-1)</li>
+              <li>Integrantes del Equipo <span class="badge-pending">[POR COMPLETAR]</span></li>
+              <li>Profesor de Asignatura <span class="badge-pending">[POR COMPLETAR]</span></li>
+            </ul>
+          </div>
+
+          <div>
+            <div class="credits-col-title">Repositorios & Enlaces</div>
+            <ul class="credits-list">
+              <li><a href="https://github.com/yhwz-1/ara-a-esp32.git" target="_blank" rel="noopener noreferrer">Repositorio Git Oficial</a></li>
+              <li><a href="#hero">Volver al Inicio ↑</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <footer class="site-footer">
+          <div>© 2026 PROYECTO ARAÑA ESP32 // UNAB TECNOLOGÍAS DISRUPTIVAS</div>
+          <div>ESTÉTICA EDITORIAL INSPIRADA EN MUSEO LAIKA // THREE.JS 3D ENGINE</div>
+        </footer>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Script principal con Three.js cargado como módulo ES -->
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
